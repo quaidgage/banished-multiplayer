@@ -897,7 +897,7 @@ static void HostCheckReady() {
 // game, whatever turns the old game had promised.
 static void HostResync(const std::string& reason, bool now) {
     if (!g_hostStarted || g_resyncPhase != kResyncNone || g_waitReady) return;
-    if (!now && GetTickCount() - g_lastResyncMs < 10000 && reason.find("joined") == std::string::npos &&
+    if (!now && GetTickCount() - g_lastResyncMs < 180000 && reason.find("joined") == std::string::npos &&
         reason.find("reconnected") == std::string::npos) return;  // no storms
     g_lastResyncMs = GetTickCount();
     g_resyncReason = reason;
