@@ -1,0 +1,46 @@
+name: Build 180-second resync DLL
+
+on:
+  push:
+    branches:
+      - build-resync-dll
+    paths:
+      - .github/workflows/build-dll.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compile with the existing MSVC build script
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Verify DLL and print SHA256
+        shell: powershell
+        run: |
+          $dll = Resolve-Path 'build/dinput8.dll'
+          $bytes = [System.IO.File]::ReadAllBytes($dll.Path)
+          if ($bytes.Length -lt 64 -or [BitConverter]::ToUInt16($bytes, 0) -ne 0x5A4D) { throw 'Not a PE file' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          if ([BitConverter]::ToUInt32($bytes, $pe) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664 -or -not ([BitConverter]::ToUInt16($bytes, $pe + 22) -band 0x2000)) { throw 'Not an x64 Windows DLL' }
+          Get-FileHash $dll.Path -Algorithm SHA256 | Format-List
+
+      - name: Upload the compiled DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: banished-multiplayer-0.9.7-180s
+          path: |
+            build/dinput8.dll
+            LICENSE
+            THIRD_PARTY.md
+          if-no-files-found: error
+          retention-days: 7
